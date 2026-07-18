@@ -1,0 +1,16 @@
+build/
+build-*/
+cmake-build-*/
+logs/
+data/
+*.o
+*.a
+*.so
+compile_commands.json
+.cache/
+.vscode/
+.idea/
+*.log
+*.bin
+*.jsonl
+.DS_Store

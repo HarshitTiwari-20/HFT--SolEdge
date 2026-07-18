@@ -1,0 +1,150 @@
+# grok-hft default configuration — SOL/USDC
+# Change parameters without recompiling.
+
+engine:
+  busy_poll: true
+  paper_trading: true
+  md_cpu_affinity: -1
+  strategy_cpu_affinity: -1
+  engine_cpu_affinity: -1
+  log_dir: logs
+  log_level: info
+
+exchange:
+  name: binance_futures
+  testnet: true
+  rest_base: https://testnet.binancefuture.com
+  ws_base: wss://stream.binancefuture.com
+  heartbeat_sec: 15
+  reconnect_ms: 1000
+  api_key_env: HFT_API_KEY
+  api_secret_env: HFT_API_SECRET
+
+symbols:
+  - id: 1
+    name: SOLUSDC
+    base: SOL
+    quote: USDC
+    tick_size: 0.01
+    lot_size: 0.01
+    min_qty: 0.01
+    price_decimals: 2
+    qty_decimals: 2
+
+risk:
+  daily_loss_limit: 500.0
+  max_drawdown: 1000.0
+  max_position: 20.0
+  max_inventory: 40.0
+  max_exposure_usd: 20000.0
+  max_order_notional: 5000.0
+  max_slippage_bps: 15.0
+  min_spread_bps: 0.5
+  max_spread_bps: 50.0
+  max_volatility: 0.05
+  max_rejects_per_minute: 20
+  circuit_breaker_cooldown_sec: 60
+
+backtest:
+  data_dir: data
+  latency_ms: 5.0
+  slippage_bps: 1.0
+  maker_fee_bps: -0.5
+  taker_fee_bps: 2.0
+  funding_rate_8h: 0.0001
+  simulate_queue: true
+  partial_fills: true
+
+strategies:
+  - name: market_making
+    id: 1
+    enabled: true
+    symbol: 1
+    params:
+      base_spread_bps: 5.0
+      inventory_skew: 0.5
+      order_size: 0.5
+      max_inventory: 10.0
+      vol_mult: 1.0
+      tick_size: 0.01
+
+  - name: order_book_imbalance
+    id: 2
+    enabled: true
+    symbol: 1
+    params:
+      imbalance_threshold: 0.35
+      order_size: 0.2
+      levels: 5
+      cooldown_ms: 100
+
+  - name: microprice
+    id: 3
+    enabled: false
+    symbol: 1
+    params:
+      divergence_bps: 2.0
+      order_size: 0.2
+
+  - name: momentum_ignition
+    id: 4
+    enabled: false
+    symbol: 1
+    params:
+      burst_volume: 50.0
+      window_ms: 500
+      order_size: 0.3
+
+  - name: mean_reversion
+    id: 5
+    enabled: false
+    symbol: 1
+    params:
+      zscore_entry: 2.0
+      zscore_exit: 0.5
+      vwap_window: 200
+      order_size: 0.25
+
+  - name: trend_following
+    id: 6
+    enabled: false
+    symbol: 1
+    params:
+      ema_fast: 20
+      ema_slow: 50
+      adx_min: 20
+      order_size: 0.25
+
+  - name: liquidity_detection
+    id: 7
+    enabled: false
+    symbol: 1
+    params:
+      wall_multiplier: 5.0
+      order_size: 0.2
+
+  - name: stat_arb
+    id: 8
+    enabled: false
+    symbol: 1
+    params:
+      zscore_entry: 2.0
+      lookback: 500
+      order_size: 0.2
+
+  - name: volume_profile
+    id: 9
+    enabled: false
+    symbol: 1
+    params:
+      bins: 50
+      order_size: 0.2
+
+  - name: order_flow
+    id: 10
+    enabled: false
+    symbol: 1
+    params:
+      delta_threshold: 20.0
+      order_size: 0.2
+      window_ms: 1000

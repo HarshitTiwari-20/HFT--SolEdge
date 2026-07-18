@@ -1,0 +1,5 @@
+add_executable(hft_bench_order_book bench_order_book.cpp)
+target_link_libraries(hft_bench_order_book PRIVATE hft_market_data hft_options hft_warnings)
+
+add_executable(hft_bench_queue bench_queue.cpp)
+target_link_libraries(hft_bench_queue PRIVATE hft_memory hft_options hft_warnings)
