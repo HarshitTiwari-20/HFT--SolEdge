@@ -144,6 +144,7 @@ int main(int argc, char** argv) {
   hft::OrderManager om;
   om.set_event_engine(&bus);
   hft::PositionManager pm;
+  om.set_position_manager(&pm);
   hft::RiskEngine risk(cfg.risk);
   hft::ExecutionEngine exec(om, pm, &bus);
   hft::StrategyEngine strategies;

@@ -24,6 +24,7 @@ BacktestEngine::BacktestEngine(AppConfig cfg)
   sim_.set_latency_ns(static_cast<std::int64_t>(cfg_.backtest.latency_ms * 1e6));
 
   om_.set_event_engine(&bus_);
+  om_.set_position_manager(&pm_);
   om_.set_submit_fn([this](const OrderRequest& r) { return sim_.place_order(r); });
   om_.set_cancel_fn([this](OrderId c, OrderId e) { return sim_.cancel_order(c, e); });
   om_.set_replace_fn([this](OrderId c, const OrderRequest& r) { return sim_.replace_order(c, r); });

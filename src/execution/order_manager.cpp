@@ -162,31 +162,43 @@ void OrderManager::on_reject(const OrderRejectEvent& rej) {
 }
 
 void OrderManager::on_fill(const Fill& fill) {
-  auto it = orders_.find(fill.client_order_id);
-  if (it == orders_.end()) {
-    // Still publish so position/risk can track late/out-of-band fills
-    if (bus_) {
-      Event e = Event::make(EventType::OrderFill);
-      e.payload.order_fill.fill = fill;
-      (void)bus_->publish(e);
-    }
+  // Deduplicate: exchange path calls on_fill directly; bus must not re-apply.
+  // Key = client_order_id XOR trade_id (trade_id may be 0 — use fill seq via price/qty/ts)
+  const TradeId dedupe_key =
+      fill.trade_id != 0
+          ? fill.trade_id
+          : (static_cast<TradeId>(fill.client_order_id) << 32) ^
+                static_cast<TradeId>(fill.qty) ^ static_cast<TradeId>(fill.local_ts_ns);
+  if (applied_fill_keys_.count(dedupe_key)) {
     return;
   }
-  auto& st = it->second;
-  // Weighted average fill price
-  const auto new_filled = st.filled_qty + fill.qty;
-  if (new_filled > 0) {
-    st.avg_fill_price =
-        static_cast<Price>((static_cast<std::int64_t>(st.avg_fill_price) * st.filled_qty +
-                            static_cast<std::int64_t>(fill.price) * fill.qty) /
-                           new_filled);
+  applied_fill_keys_[dedupe_key] = true;
+  if (applied_fill_keys_.size() > 100000) {
+    applied_fill_keys_.clear();  // bound memory; rare in practice
   }
-  st.filled_qty = new_filled;
-  st.leaves_qty = st.req.qty - st.filled_qty;
-  if (st.leaves_qty < 0) st.leaves_qty = 0;
-  st.status = (st.leaves_qty == 0) ? OrderStatus::Filled : OrderStatus::PartiallyFilled;
-  st.last_update_ts_ns = fill.local_ts_ns ? fill.local_ts_ns : now_ns_steady();
-  if (st.status == OrderStatus::Filled) open_.erase(fill.client_order_id);
+
+  auto it = orders_.find(fill.client_order_id);
+  if (it != orders_.end()) {
+    auto& st = it->second;
+    const auto new_filled = st.filled_qty + fill.qty;
+    if (new_filled > 0) {
+      st.avg_fill_price =
+          static_cast<Price>((static_cast<std::int64_t>(st.avg_fill_price) * st.filled_qty +
+                              static_cast<std::int64_t>(fill.price) * fill.qty) /
+                             new_filled);
+    }
+    st.filled_qty = new_filled;
+    st.leaves_qty = st.req.qty - st.filled_qty;
+    if (st.leaves_qty < 0) st.leaves_qty = 0;
+    st.status = (st.leaves_qty == 0) ? OrderStatus::Filled : OrderStatus::PartiallyFilled;
+    st.last_update_ts_ns = fill.local_ts_ns ? fill.local_ts_ns : now_ns_steady();
+    if (st.status == OrderStatus::Filled) open_.erase(fill.client_order_id);
+  }
+
+  // Synchronous position update so the next risk check sees current inventory.
+  if (pm_) {
+    pm_->on_fill(fill, fill.price);
+  }
 
   if (bus_) {
     Event e = Event::make(EventType::OrderFill);
@@ -212,7 +224,8 @@ void OrderManager::on_event(const Event& event) {
       on_reject(event.payload.order_reject);
       break;
     case EventType::OrderFill:
-      on_fill(event.payload.order_fill.fill);
+      // Fills are applied in on_fill() when the exchange/simulator reports them.
+      // Do NOT re-apply here — that double-counted position and blew past risk limits.
       break;
     case EventType::OrderCancelAck:
       on_cancel_ack(event.payload.order_cancel);

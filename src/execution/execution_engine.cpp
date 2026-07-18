@@ -84,7 +84,8 @@ void ExecutionEngine::on_event(const Event& event) {
       handle_signal(event.payload.strategy_signal.signal);
       break;
     case EventType::OrderFill:
-      pm_.on_fill(event.payload.order_fill.fill);
+      // Position is updated synchronously in OrderManager::on_fill when the
+      // exchange/sim reports the fill. Strategies still receive this event.
       break;
     default:
       break;

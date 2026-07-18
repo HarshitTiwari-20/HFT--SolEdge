@@ -45,15 +45,20 @@ IRiskGate::Decision RiskEngine::check_order(const OrderRequest& req, const Posit
     return d;
   }
 
-  // Position / inventory limits after hypothetical fill
-  Qty signed_add = (req.side == Side::Buy) ? req.qty : -req.qty;
-  Qty new_qty = pos.qty + signed_add;
-  if (std::abs(new_qty) > cfg_.max_position) {
+  // Position / inventory limits after hypothetical fill.
+  // Always allow risk-reducing orders (those that shrink |position|).
+  const Qty signed_add = (req.side == Side::Buy) ? req.qty : -req.qty;
+  const Qty new_qty = pos.qty + signed_add;
+  const Qty abs_now = std::abs(pos.qty);
+  const Qty abs_new = std::abs(new_qty);
+  const bool reduces_risk = abs_new < abs_now;
+
+  if (!reduces_risk && abs_new > cfg_.max_position) {
     d.allow = false;
     std::snprintf(d.reason, sizeof(d.reason), "max position exceeded");
     return d;
   }
-  if (std::abs(new_qty) > cfg_.max_inventory) {
+  if (!reduces_risk && abs_new > cfg_.max_inventory) {
     d.allow = false;
     std::snprintf(d.reason, sizeof(d.reason), "max inventory exceeded");
     return d;
@@ -70,7 +75,8 @@ IRiskGate::Decision RiskEngine::check_order(const OrderRequest& req, const Posit
     }
     const double exposure =
         std::abs(price_to_double(px) * qty_to_double(new_qty));
-    if (exposure > cfg_.max_exposure_usd) {
+    // Allow exposure over limit only when reducing absolute size
+    if (!reduces_risk && exposure > cfg_.max_exposure_usd) {
       d.allow = false;
       std::snprintf(d.reason, sizeof(d.reason), "max exposure");
       return d;

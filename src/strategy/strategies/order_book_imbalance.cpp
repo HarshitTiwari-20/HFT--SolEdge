@@ -30,13 +30,20 @@ void OrderBookImbalanceStrategy::on_market(const MarketFeatures& feat,
     }
   }
 
+  // Respect inventory if position manager is available
+  double inv = 0.0;
+  if (ctx_.positions) {
+    inv = qty_to_double(ctx_.positions->get(symbol_).qty);
+  }
+  const double max_inv = order_size_ * 20.0;  // soft cap relative to size
+
   // Strong bid pressure → buy (short-term lift); strong ask → sell
-  if (imb >= threshold_) {
+  if (imb >= threshold_ && inv < max_inv) {
     auto sig = make_place(Side::Buy, OrderType::IOC, feat.bbo.ask,
                           qty_from_double(order_size_), "obi_buy");
     out.push_back(sig);
     last_signal_ns_ = now;
-  } else if (imb <= -threshold_) {
+  } else if (imb <= -threshold_ && inv > -max_inv) {
     auto sig = make_place(Side::Sell, OrderType::IOC, feat.bbo.bid,
                           qty_from_double(order_size_), "obi_sell");
     out.push_back(sig);

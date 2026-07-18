@@ -3,6 +3,7 @@
 #include "hft/core/event.hpp"
 #include "hft/core/event_engine.hpp"
 #include "hft/core/types.hpp"
+#include "hft/execution/position_manager.hpp"
 #include "hft/memory/object_pool.hpp"
 
 #include <atomic>
@@ -24,6 +25,8 @@ public:
   explicit OrderManager(std::size_t pool_size = 4096);
 
   void set_event_engine(EventEngine* bus) { bus_ = bus; }
+  /// Update positions immediately on fill (required so risk sees current inventory).
+  void set_position_manager(PositionManager* pm) { pm_ = pm; }
   void set_submit_fn(OrderSubmitFn fn) { submit_ = std::move(fn); }
   void set_cancel_fn(OrderCancelFn fn) { cancel_ = std::move(fn); }
   void set_replace_fn(OrderReplaceFn fn) { replace_ = std::move(fn); }
@@ -64,12 +67,15 @@ private:
   void erase_if_terminal(OrderId id);
 
   EventEngine* bus_{nullptr};
+  PositionManager* pm_{nullptr};
   OrderSubmitFn submit_;
   OrderCancelFn cancel_;
   OrderReplaceFn replace_;
   std::atomic<OrderId> next_id_{1};
   std::unordered_map<OrderId, OrderState> orders_;
   std::unordered_map<OrderId, OrderId> open_;  // client_id -> client_id (set)
+  /// Fills already applied to position (avoid double-count via bus re-entry).
+  std::unordered_map<TradeId, bool> applied_fill_keys_;
 };
 
 }  // namespace hft

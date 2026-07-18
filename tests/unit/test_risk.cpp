@@ -29,5 +29,17 @@ int test_risk() {
 
   risk.reset_kill();
   if (risk.is_killed()) return 5;
+
+  // Over limit: increasing blocked, reducing allowed
+  pos.qty = hft::qty_from_double(15);
+  req.side = hft::Side::Buy;
+  req.qty = hft::qty_from_double(1);
+  d = risk.check_order(req, pos, req.price, 0);
+  if (d.allow) return 6;
+
+  req.side = hft::Side::Sell;  // reduce long
+  d = risk.check_order(req, pos, req.price, 0);
+  if (!d.allow) return 7;
+
   return 0;
 }
