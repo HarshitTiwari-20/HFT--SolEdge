@@ -14,3 +14,9 @@ compile_commands.json
 *.bin
 *.jsonl
 .DS_Store
+
+# Secrets — never commit real keys
+.env
+.env.local
+.env.*.local
+!.env.template

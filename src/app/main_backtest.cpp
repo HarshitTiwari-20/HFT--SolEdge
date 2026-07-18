@@ -1,5 +1,6 @@
 #include "hft/backtest/backtest_engine.hpp"
 #include "hft/core/config.hpp"
+#include "hft/core/dotenv.hpp"
 #include "hft/core/logger.hpp"
 #include "hft/strategy/register_strategies.hpp"
 #include "hft/strategy/strategy_engine.hpp"
@@ -31,6 +32,8 @@ int main(int argc, char** argv) {
       return 0;
     }
   }
+
+  (void)hft::load_dotenv(".env", false);
 
   hft::Logger::Config log_cfg;
   log_cfg.min_level = hft::LogLevel::Info;

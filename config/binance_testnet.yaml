@@ -1,0 +1,64 @@
+# REAL TESTNET — Binance USD-M Futures testnet (fake money on Binance testnet)
+# Keys: https://testnet.binancefuture.com/
+#
+#   export HFT_API_KEY=...
+#   export HFT_API_SECRET=...
+#   ./build/bin/hft_live --config config/binance_testnet.yaml
+
+engine:
+  paper_trading: false
+  busy_poll: true
+  log_level: info
+
+exchange:
+  name: binance_futures
+  testnet: true
+  rest_base: https://testnet.binancefuture.com
+  ws_base: wss://stream.binancefuture.com
+  heartbeat_sec: 15
+  api_key_env: HFT_API_KEY
+  api_secret_env: HFT_API_SECRET
+
+symbols:
+  - id: 1
+    name: SOLUSDT          # verify on testnet — often SOLUSDT not SOLUSDC
+    base: SOL
+    quote: USDT
+    tick_size: 0.01
+    lot_size: 0.01
+    min_qty: 0.01
+    price_decimals: 2
+    qty_decimals: 2
+
+risk:
+  daily_loss_limit: 100.0
+  max_drawdown: 200.0
+  max_position: 5.0
+  max_inventory: 10.0
+  max_exposure_usd: 1000.0
+  max_order_notional: 200.0
+  max_slippage_bps: 20.0
+  max_spread_bps: 80.0
+  max_volatility: 0.08
+  max_rejects_per_minute: 15
+  circuit_breaker_cooldown_sec: 120
+
+strategies:
+  - name: market_making
+    id: 1
+    enabled: true
+    symbol: 1
+    params:
+      base_spread_bps: 8.0
+      inventory_skew: 0.5
+      order_size: 0.1
+      max_inventory: 2.0
+      tick_size: 0.01
+
+  - name: order_book_imbalance
+    id: 2
+    enabled: false
+    symbol: 1
+    params:
+      imbalance_threshold: 0.4
+      order_size: 0.05

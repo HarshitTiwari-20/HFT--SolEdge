@@ -6,7 +6,9 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <functional>
 #include <sstream>
+#include <vector>
 
 namespace hft {
 namespace {

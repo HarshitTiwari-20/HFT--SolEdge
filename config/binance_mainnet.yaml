@@ -1,0 +1,63 @@
+# REAL MAINNET — Binance USD-M Futures (REAL MONEY)
+#   export HFT_API_KEY=...
+#   export HFT_API_SECRET=...
+#   ./build/bin/hft_live --config config/binance_mainnet.yaml
+#
+# Start with tiny size and tight risk. Prefer testnet first.
+
+engine:
+  paper_trading: false
+  busy_poll: true
+  log_level: info
+
+exchange:
+  name: binance_futures
+  testnet: false
+  rest_base: https://fapi.binance.com
+  ws_base: wss://fstream.binance.com
+  heartbeat_sec: 15
+  api_key_env: HFT_API_KEY
+  api_secret_env: HFT_API_SECRET
+
+symbols:
+  - id: 1
+    name: SOLUSDC          # or SOLUSDT — must match Binance futures symbol
+    base: SOL
+    quote: USDC
+    tick_size: 0.01
+    lot_size: 0.01
+    min_qty: 0.01
+    price_decimals: 2
+    qty_decimals: 2
+
+risk:
+  daily_loss_limit: 50.0
+  max_drawdown: 100.0
+  max_position: 1.0
+  max_inventory: 2.0
+  max_exposure_usd: 300.0
+  max_order_notional: 50.0
+  max_slippage_bps: 10.0
+  max_spread_bps: 30.0
+  max_volatility: 0.05
+  max_rejects_per_minute: 10
+  circuit_breaker_cooldown_sec: 180
+
+strategies:
+  - name: market_making
+    id: 1
+    enabled: true
+    symbol: 1
+    params:
+      base_spread_bps: 10.0
+      inventory_skew: 0.6
+      order_size: 0.05
+      max_inventory: 0.5
+      tick_size: 0.01
+
+  - name: order_book_imbalance
+    id: 2
+    enabled: false
+    symbol: 1
+    params:
+      order_size: 0.05

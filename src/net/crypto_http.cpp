@@ -5,10 +5,12 @@
 #include <openssl/hmac.h>
 
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <iomanip>
 #include <sstream>
+#include <vector>
 
 namespace hft::net {
 namespace {

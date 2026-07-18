@@ -129,7 +129,73 @@ Binaries land in **`build/bin/`**.
 
 ---
 
-## How to use
+## Trading modes (Binance & Coinbase)
+
+This project supports **Binance Futures** and **Coinbase Exchange** only.  
+CoinDCX is intentionally out of scope (use a separate project).
+
+| Mode | `paper_trading` | `testnet` | Config file | Keys needed? | Money |
+|------|-----------------|-----------|-------------|--------------|-------|
+| Paper (safe) | `true` | any | `config/binance_paper.yaml` or `coinbase_paper.yaml` | No | None (simulator) |
+| Binance testnet | `false` | `true` | `config/binance_testnet.yaml` | Yes | Testnet only |
+| Binance mainnet | `false` | `false` | `config/binance_mainnet.yaml` | Yes | **Real** |
+| Coinbase sandbox | `false` | `true` | `config/coinbase_sandbox.yaml` | Yes + passphrase | Sandbox |
+| Coinbase mainnet | `false` | `false` | `config/coinbase_mainnet.yaml` | Yes + passphrase | **Real** |
+
+```bash
+# Paper (default) — no keys
+./build/bin/hft_live --config config/binance_paper.yaml
+
+# Binance futures TESTNET
+export HFT_API_KEY=... HFT_API_SECRET=...
+./build/bin/hft_live --config config/binance_testnet.yaml
+
+# Binance futures MAINNET (real funds — tiny size!)
+export HFT_API_KEY=... HFT_API_SECRET=...
+./build/bin/hft_live --config config/binance_mainnet.yaml
+
+# Coinbase Exchange SANDBOX
+export HFT_API_KEY=... HFT_API_SECRET=... HFT_API_PASSPHRASE=...
+./build/bin/hft_live --config config/coinbase_sandbox.yaml
+
+# Coinbase MAINNET
+export HFT_API_KEY=... HFT_API_SECRET=... HFT_API_PASSPHRASE=...
+./build/bin/hft_live --config config/coinbase_mainnet.yaml
+```
+
+**Secrets via `.env` (recommended)**
+
+```bash
+# First time: template is committed; your secrets stay local
+cp .env.template .env
+# edit .env — fill keys (never commit .env)
+
+# Option A: app auto-loads ./.env
+./build/bin/hft_live --config config/binance_testnet.yaml
+
+# Option B: activate one venue into HFT_* then run
+source scripts/use_venue.sh binance_testnet
+./build/bin/hft_live --config config/binance_testnet.yaml
+```
+
+| Variable | Used by |
+|----------|---------|
+| `HFT_API_KEY` | Active key (what YAML `api_key_env` reads) |
+| `HFT_API_SECRET` | Active secret |
+| `HFT_API_PASSPHRASE` | **Coinbase only** (alias: `COINBASE_PASSPHRASE`) |
+| `BINANCE_TESTNET_API_KEY` / `_SECRET` | Stored Binance testnet keys |
+| `BINANCE_MAINNET_API_KEY` / `_SECRET` | Stored Binance mainnet keys |
+| `COINBASE_SANDBOX_*` | Stored Coinbase sandbox key/secret/passphrase |
+| `COINBASE_MAINNET_*` | Stored Coinbase mainnet key/secret/passphrase |
+
+Never put secrets in YAML. `.env` is gitignored; only `.env.template` is committed.
+
+**What works today**
+
+- Paper: full strategy loop with synthetic book + simulated fills  
+- Live Binance: signed REST place/cancel, public depth snapshot poll, ping heartbeat  
+- Live Coinbase: signed REST place/cancel, public book snapshot poll  
+- Full WebSocket streaming is not required for basic live; REST poll drives MD  
 
 ### 1. Backtest (recommended first)
 

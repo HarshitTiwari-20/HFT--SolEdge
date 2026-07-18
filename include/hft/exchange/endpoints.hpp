@@ -46,65 +46,35 @@ struct VenueEndpoints {
   };
 }
 
-/// Fill rest_base / ws_base from venue defaults when missing or force=true.
+/// Fill rest_base / ws_base from venue defaults.
+/// If force=true, always overwrite with canonical URLs for testnet/mainnet.
 inline void apply_exchange_defaults(ExchangeConfig& cfg, bool force = false) {
   if (cfg.id == ExchangeId::BinanceFutures ||
       cfg.name.find("binance") != std::string::npos) {
     cfg.id = ExchangeId::BinanceFutures;
     auto ep = binance_futures_endpoints(cfg.testnet);
-    if (force || cfg.rest_base.empty() ||
-        cfg.rest_base.find("binance") != std::string::npos ||
-        cfg.rest_base.find("testnet") != std::string::npos ||
-        cfg.rest_base.find("fapi") != std::string::npos) {
-      // Always re-apply when switching testnet flag via known Binance hosts
-      if (force || cfg.rest_base.empty()) {
-        cfg.rest_base = ep.rest_base;
-        cfg.ws_base = ep.ws_base;
-      } else {
-        // If user left defaults from another mode, replace with matching testnet flag
-        auto expected = binance_futures_endpoints(cfg.testnet);
-        auto other = binance_futures_endpoints(!cfg.testnet);
-        if (cfg.rest_base == other.rest_base || force) {
-          cfg.rest_base = expected.rest_base;
-          cfg.ws_base = expected.ws_base;
-        }
-      }
+    if (force || cfg.rest_base.empty()) {
+      cfg.rest_base = ep.rest_base;
+      cfg.ws_base = ep.ws_base;
     }
-    if (cfg.name.empty() || cfg.name == "binance_futures") {
-      cfg.name = cfg.testnet ? "binance_futures_testnet" : "binance_futures_mainnet";
-    }
+    cfg.name = cfg.testnet ? "binance_futures_testnet" : "binance_futures_mainnet";
     return;
   }
 
   if (cfg.id == ExchangeId::CoinbaseDeriv ||
       cfg.name.find("coinbase") != std::string::npos) {
     cfg.id = ExchangeId::CoinbaseDeriv;
-    // testnet:true means sandbox for Coinbase
-    auto ep = coinbase_exchange_endpoints(cfg.testnet);
-    if (force || cfg.rest_base.empty() ||
-        cfg.rest_base.find("coinbase") != std::string::npos ||
-        cfg.rest_base.find("sandbox") != std::string::npos) {
-      if (force || cfg.rest_base.empty()) {
-        cfg.rest_base = ep.rest_base;
-        cfg.ws_base = ep.ws_base;
-      } else {
-        auto expected = coinbase_exchange_endpoints(cfg.testnet);
-        auto other = coinbase_exchange_endpoints(!cfg.testnet);
-        if (cfg.rest_base == other.rest_base || force) {
-          cfg.rest_base = expected.rest_base;
-          cfg.ws_base = expected.ws_base;
-        }
-      }
+    auto ep = coinbase_exchange_endpoints(cfg.testnet);  // testnet ⇒ sandbox
+    if (force || cfg.rest_base.empty()) {
+      cfg.rest_base = ep.rest_base;
+      cfg.ws_base = ep.ws_base;
     }
-    if (cfg.name.empty() || cfg.name.find("coinbase") != std::string::npos) {
-      cfg.name = cfg.testnet ? "coinbase_sandbox" : "coinbase_mainnet";
-    }
+    cfg.name = cfg.testnet ? "coinbase_sandbox" : "coinbase_mainnet";
     return;
   }
 
   if (cfg.name.find("coindcx") != std::string::npos) {
     cfg.id = ExchangeId::CoinDCXDeriv;
-    // Unsupported in this project — kept for completeness only.
     if (force || cfg.rest_base.empty()) {
       cfg.rest_base = "https://api.coindcx.com";
       cfg.ws_base = "wss://stream.coindcx.com";

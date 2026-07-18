@@ -1,18 +1,18 @@
-# grok-hft default configuration — SOL/USDC
-# Change parameters without recompiling.
+# Default = PAPER on Binance-style symbol (safe: no keys, no real orders)
+# See also:
+#   config/binance_paper.yaml | binance_testnet.yaml | binance_mainnet.yaml
+#   config/coinbase_paper.yaml | coinbase_sandbox.yaml | coinbase_mainnet.yaml
 
 engine:
   busy_poll: true
-  paper_trading: true
-  md_cpu_affinity: -1
-  strategy_cpu_affinity: -1
-  engine_cpu_affinity: -1
+  paper_trading: true          # true=simulator, false=real exchange REST
   log_dir: logs
   log_level: info
 
 exchange:
   name: binance_futures
-  testnet: true
+  testnet: true                # ignored for paper fills; used as venue label + live URLs
+  # rest/ws filled automatically for binance/coinbase when using apply_exchange_defaults
   rest_base: https://testnet.binancefuture.com
   ws_base: wss://stream.binancefuture.com
   heartbeat_sec: 15
@@ -77,74 +77,3 @@ strategies:
       order_size: 0.2
       levels: 5
       cooldown_ms: 100
-
-  - name: microprice
-    id: 3
-    enabled: false
-    symbol: 1
-    params:
-      divergence_bps: 2.0
-      order_size: 0.2
-
-  - name: momentum_ignition
-    id: 4
-    enabled: false
-    symbol: 1
-    params:
-      burst_volume: 50.0
-      window_ms: 500
-      order_size: 0.3
-
-  - name: mean_reversion
-    id: 5
-    enabled: false
-    symbol: 1
-    params:
-      zscore_entry: 2.0
-      zscore_exit: 0.5
-      vwap_window: 200
-      order_size: 0.25
-
-  - name: trend_following
-    id: 6
-    enabled: false
-    symbol: 1
-    params:
-      ema_fast: 20
-      ema_slow: 50
-      adx_min: 20
-      order_size: 0.25
-
-  - name: liquidity_detection
-    id: 7
-    enabled: false
-    symbol: 1
-    params:
-      wall_multiplier: 5.0
-      order_size: 0.2
-
-  - name: stat_arb
-    id: 8
-    enabled: false
-    symbol: 1
-    params:
-      zscore_entry: 2.0
-      lookback: 500
-      order_size: 0.2
-
-  - name: volume_profile
-    id: 9
-    enabled: false
-    symbol: 1
-    params:
-      bins: 50
-      order_size: 0.2
-
-  - name: order_flow
-    id: 10
-    enabled: false
-    symbol: 1
-    params:
-      delta_threshold: 20.0
-      order_size: 0.2
-      window_ms: 1000
